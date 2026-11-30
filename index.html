@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>J.A.R.V.I.S. // Mark-LXXXV Neural Interface</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        hud: ['Orbitron', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        hud: {
+                            bg: '#030811',
+                            panel: '#071224',
+                            cyan: '#00f0ff',
+                            blue: '#0ea5e9',
+                            amber: '#f59e0b',
+                            crimson: '#ff2a5f',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #030811;
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(0, 240, 255, 0.08) 0%, transparent 60%),
+                linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 36px 36px, 36px 36px;
+            overscroll-behavior-y: none;
+        }
+        .hud-glass {
+            background: rgba(7, 18, 36, 0.85);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(0, 240, 255, 0.18);
+            box-shadow: 0 0 25px rgba(0, 240, 255, 0.07), inset 0 0 20px rgba(0, 240, 255, 0.03);
+        }
+        .hud-glow { box-shadow: 0 0 18px rgba(0, 240, 255, 0.35); }
+        .hud-text-glow { text-shadow: 0 0 10px rgba(0, 240, 255, 0.65); }
+
+        @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes spinReverse { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+        @keyframes pulseCore {
+            0%, 100% { transform: scale(1); opacity: 0.85; box-shadow: 0 0 20px #00f0ff, inset 0 0 12px #00f0ff; }
+            50% { transform: scale(1.08); opacity: 1; box-shadow: 0 0 38px #00f0ff, inset 0 0 20px #ffffff; }
+        }
+        @keyframes pulseCoreActive {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 25px #00f0ff, 0 0 50px #0ea5e9; }
+            50% { transform: scale(1.18); box-shadow: 0 0 45px #00f0ff, 0 0 80px #38bdf8; }
+        }
+
+        .ring-outer { animation: spinSlow 18s linear infinite; }
+        .ring-middle { animation: spinReverse 12s linear infinite; }
+        .ring-inner { animation: spinSlow 7s linear infinite; }
+        .core-idle { animation: pulseCore 3.5s ease-in-out infinite; }
+        .core-thinking { animation: pulseCoreActive 0.8s ease-in-out infinite; }
+
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: rgba(3, 8, 17, 0.6); }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.25); border-radius: 9999px; }
+
+        .scanlines::before {
+            content: " "; display: block; position: fixed; top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.18) 50%);
+            z-index: 40; background-size: 100% 4px; pointer-events: none;
+        }
+    </style>
+</head>
+<body class="h-full text-slate-100 font-sans antialiased overflow-hidden selection:bg-cyan-400 selection:text-slate-950 scanlines">
+
+    <div class="flex h-full w-full overflow-hidden relative">
+        <div id="mobileBackdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-30 hidden lg:hidden transition-opacity"></div>
+
+        <!-- LEFT TELEMETRY & MEMORY SIDEBAR -->
+        <aside id="sidebar" class="w-72 sm:w-80 hud-glass border-r border-cyan-500/20 flex flex-col transition-transform duration-300 z-40 lg:relative fixed inset-y-0 left-0 -translate-x-full lg:translate-x-0 shadow-2xl lg:shadow-none">
+            <div class="p-4 border-b border-cyan-500/20 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-400/50 flex items-center justify-center text-cyan-300 hud-glow">
+                        <i class="fa-solid fa-atom text-lg animate-spin" style="animation-duration: 10s;"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-hud font-bold text-sm tracking-widest text-cyan-300 hud-text-glow">J.A.R.V.I.S.</h1>
+                        <p class="font-mono text-[10px] text-cyan-500/80 uppercase tracking-wider">PYTHON NEURAL OS</p>
+                    </div>
+                </div>
+                <button onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-cyan-300 p-3 rounded-xl border border-cyan-500/30 bg-cyan-950/40">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Arc Reactor Visualizer -->
+            <div class="p-4 border-b border-cyan-500/20 flex flex-col items-center justify-center bg-gradient-to-b from-cyan-950/20 to-transparent">
+                <div class="relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center">
+                    <svg class="absolute inset-0 w-full h-full ring-outer text-cyan-400/40" viewBox="0 0 100 100">
+                        <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="8 4 2 4"/>
+                    </svg>
+                    <svg class="absolute inset-2 w-24 h-24 sm:w-28 sm:h-28 ring-middle text-sky-400/60" viewBox="0 0 100 100">
+                        <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="22 10"/>
+                    </svg>
+                    <svg class="absolute inset-4 w-20 h-20 sm:w-22 sm:h-22 ring-inner text-cyan-300/80" viewBox="0 0 100 100">
+                        <circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 6"/>
+                    </svg>
+                    <div id="arcCore" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-tr from-sky-500 via-cyan-300 to-white core-idle flex items-center justify-center">
+                        <div class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-slate-950/80 border border-cyan-200"></div>
+                    </div>
+                </div>
+                <div class="mt-2 text-center w-full space-y-0.5">
+                    <div class="flex items-center justify-center space-x-2">
+                        <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                        <span id="coreStatusLabel" class="font-hud text-[10px] sm:text-[11px] tracking-widest text-cyan-300 uppercase">PYTHON CORE ONLINE</span>
+                    </div>
+                    <p id="providerReadout" class="font-mono text-[9px] sm:text-[10px] text-slate-400 truncate px-2">ENGINE: AWAITING API KEY</p>
+                </div>
+            </div>
+
+            <!-- Live System Telemetry Bars -->
+            <div class="px-4 py-2.5 border-b border-cyan-500/20 space-y-1.5 font-mono text-[10px]">
+                <div class="flex justify-between text-cyan-400/80">
+                    <span>NEURAL LATENCY</span>
+                    <span id="latencyValue">-- ms</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden border border-cyan-900/40">
+                    <div id="latencyBar" class="h-full bg-gradient-to-r from-sky-500 to-cyan-300 w-1/4 transition-all duration-500"></div>
+                </div>
+
+                <div class="flex justify-between text-cyan-400/80 pt-0.5">
+                    <span>CONTEXT MEMORY BUFFER</span>
+                    <span id="memoryCount">0 TURNS</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden border border-cyan-900/40">
+                    <div id="memoryBar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 w-[5%] transition-all duration-500"></div>
+                </div>
+            </div>
+
+            <div class="p-3">
+                <button onclick="createNewSession()" class="w-full py-2.5 px-4 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/50 text-cyan-300 font-hud text-xs tracking-wider uppercase transition flex items-center justify-center space-x-2 hud-glow">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Initialize New Thread</span>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto px-3 space-y-1.5" id="sessionsList"></div>
+
+            <div class="p-3 border-t border-cyan-500/20">
+                <button onclick="openSettings()" class="w-full py-2.5 px-3 rounded-xl bg-slate-900/70 hover:bg-cyan-950/50 border border-cyan-500/20 text-xs font-mono text-cyan-300 flex items-center justify-between transition">
+                    <span class="flex items-center space-x-2">
+                        <i class="fa-solid fa-microchip text-cyan-400"></i>
+                        <span>NEURAL CORE CONFIG</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-right text-[10px] text-slate-500"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN HOLOGRAPHIC INTERFACE -->
+        <main class="flex-1 flex flex-col h-full overflow-hidden relative">
+            <header class="h-14 sm:h-16 hud-glass border-b border-cyan-500/20 px-3 md:px-6 flex items-center justify-between z-20 shrink-0">
+                <div class="flex items-center space-x-2.5">
+                    <button onclick="toggleSidebar()" class="lg:hidden p-2.5 rounded-xl border border-cyan-500/30 text-cyan-300 hover:bg-cyan-950/50">
+                        <i class="fa-solid fa-bars-staggered text-sm"></i>
+                    </button>
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <h2 id="headerAgentName" class="font-hud font-bold text-sm md:text-base tracking-widest text-cyan-300 hud-text-glow">JARVIS</h2>
+                            <span id="headerPersonaBadge" class="px-2 py-0.5 text-[9px] md:text-[10px] font-mono uppercase rounded-md bg-cyan-500/15 border border-cyan-400/40 text-cyan-300">
+                                Python Powered
+                            </span>
+                        </div>
+                        <p class="font-mono text-[9px] text-slate-400 hidden sm:block" id="liveClock">SYS.TIME // INITIALIZING...</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-1.5 md:space-x-2">
+                    <button onclick="generatePowerPointPresentation()" class="px-2.5 md:px-3 py-2 rounded-xl border border-sky-400/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 text-xs font-mono flex items-center space-x-1.5 transition">
+                        <i class="fa-solid fa-file-powerpoint text-sky-400"></i>
+                        <span class="hidden md:inline">EXPORT PPTX</span>
+                    </button>
+
+                    <button onclick="toggleVoiceOutput()" id="ttsToggleBtn" class="px-2.5 md:px-3 py-2 rounded-xl border border-cyan-500/30 bg-slate-900/60 text-slate-400 hover:text-cyan-300 text-xs font-mono flex items-center space-x-1.5 transition">
+                        <i class="fa-solid fa-volume-xmark" id="ttsIcon"></i>
+                        <span class="hidden md:inline" id="ttsLabel">VOICE: OFF</span>
+                    </button>
+
+                    <button onclick="openSettings()" id="apiKeyPill" class="px-2.5 md:px-3 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 text-xs font-mono flex items-center space-x-1.5 transition">
+                        <i class="fa-solid fa-key text-[11px]" id="apiKeyPillIcon"></i>
+                        <span id="apiKeyPillText" class="truncate max-w-[90px] sm:max-w-none">API KEY</span>
+                    </button>
+
+                    <button onclick="purgeCurrentSession()" class="p-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 transition">
+                        <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
+                </div>
+            </header>
+
+            <div id="chatViewport" class="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 space-y-6">
+                <div id="emptyState" class="h-full flex flex-col items-center justify-center text-center max-w-2xl mx-auto py-4 sm:py-8 space-y-5">
+                    <div class="relative">
+                        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-cyan-500/10 border border-cyan-400/50 flex items-center justify-center text-cyan-300 text-2xl sm:text-3xl hud-glow">
+                            <i class="fa-brands fa-python"></i>
+                        </div>
+                        <span class="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 bg-cyan-400 text-slate-950 font-mono font-bold text-[9px] rounded">FLASK</span>
+                    </div>
+
+                    <div class="space-y-2">
+                        <h3 class="font-hud text-lg sm:text-xl md:text-2xl font-bold tracking-wider text-cyan-200 hud-text-glow">
+                            PYTHON NEURAL BACKEND ACTIVE
+                        </h3>
+                        <p class="text-xs sm:text-sm text-slate-400 max-w-lg mx-auto leading-relaxed px-2">
+                            Directives are routed through your local Python Flask server for AI processing and PowerPoint synthesis.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full text-left px-1">
+                        <button onclick="triggerQuickCommand('Create a comprehensive 5-slide PowerPoint presentation outline on Artificial Intelligence Security & Ethics')" class="hud-glass p-3.5 rounded-xl hover:border-cyan-400/60 transition group">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-hud text-xs text-cyan-300 group-hover:text-cyan-200"><i class="fa-solid fa-file-powerpoint mr-2 text-cyan-400"></i>GENERATE PRESENTATION</span>
+                                <i class="fa-solid fa-arrow-right text-[10px] text-cyan-500"></i>
+                            </div>
+                            <p class="text-[11px] sm:text-xs text-slate-400">Synthesize slides via python-pptx.</p>
+                        </button>
+
+                        <button onclick="triggerQuickCommand('Draft a structured technical report on Zero Trust Cloud Architecture in Markdown.')" class="hud-glass p-3.5 rounded-xl hover:border-cyan-400/60 transition group">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-hud text-xs text-cyan-300 group-hover:text-cyan-200"><i class="fa-solid fa-file-lines mr-2 text-sky-400"></i>TECHNICAL REPORT</span>
+                                <i class="fa-solid fa-arrow-right text-[10px] text-cyan-500"></i>
+                            </div>
+                            <p class="text-[11px] sm:text-xs text-slate-400">Generate formatted documentation.</p>
+                        </button>
+
+                        <button onclick="triggerQuickCommand('Write a clean Python script for automated server log parsing with error handling.')" class="hud-glass p-3.5 rounded-xl hover:border-cyan-400/60 transition group">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-hud text-xs text-cyan-300 group-hover:text-cyan-200"><i class="fa-solid fa-terminal mr-2 text-emerald-400"></i>CODE SYNTHESIS</span>
+                                <i class="fa-solid fa-arrow-right text-[10px] text-cyan-500"></i>
+                            </div>
+                            <p class="text-[11px] sm:text-xs text-slate-400">Generate custom source files.</p>
+                        </button>
+
+                        <button onclick="triggerQuickCommand('Run a full system diagnostic and summarize current tactical readiness.')" class="hud-glass p-3.5 rounded-xl hover:border-cyan-400/60 transition group">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-hud text-xs text-cyan-300 group-hover:text-cyan-200"><i class="fa-solid fa-radar mr-2 text-amber-400"></i>SYSTEM DIAGNOSTICS</span>
+                                <i class="fa-solid fa-arrow-right text-[10px] text-cyan-500"></i>
+                            </div>
+                            <p class="text-[11px] sm:text-xs text-slate-400">Execute neural status evaluation.</p>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="messagesList" class="space-y-4 sm:space-y-5 max-w-4xl mx-auto w-full"></div>
+            </div>
+
+            <div id="processingBar" class="hidden px-3 sm:px-6 pb-2 max-w-4xl mx-auto w-full shrink-0">
+                <div class="inline-flex items-center space-x-3 px-3.5 py-2 rounded-xl hud-glass border border-cyan-400/40 text-[11px] sm:text-xs font-mono text-cyan-300">
+                    <i class="fa-solid fa-circle-notch fa-spin text-cyan-400"></i>
+                    <span id="processingText">PYTHON CORE PROCESSING DIRECTIVE...</span>
+                </div>
+            </div>
+
+            <footer class="p-2.5 sm:p-4 hud-glass border-t border-cyan-500/20 z-20 shrink-0" style="padding-bottom: max(env(safe-area-inset-bottom), 12px);">
+                <form id="commandForm" onsubmit="handleCommandSubmit(event)" class="max-w-4xl mx-auto flex items-end space-x-2 bg-[#040b17] border border-cyan-500/40 rounded-2xl p-2 focus-within:border-cyan-300 transition">
+                    <button type="button" onclick="toggleVoiceInput()" id="micButton" class="w-10 h-10 rounded-xl bg-slate-900 hover:bg-cyan-950/60 border border-cyan-500/30 text-cyan-400 flex items-center justify-center shrink-0 transition">
+                        <i class="fa-solid fa-microphone text-sm" id="micIcon"></i>
+                    </button>
+
+                    <textarea 
+                        id="commandInput" 
+                        rows="1" 
+                        placeholder="Transmit directive to Python server..." 
+                        class="flex-1 bg-transparent border-0 text-sm text-slate-100 placeholder-slate-500 focus:outline-none resize-none max-h-32 py-2 px-1 font-sans"
+                        onkeydown="handleInputKeydown(event)"
+                        oninput="autoResizeInput(this)"
+                    ></textarea>
+
+                    <button type="submit" id="transmitButton" class="w-10 h-10 sm:w-auto sm:px-4 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-500 hover:from-cyan-300 hover:to-sky-400 text-slate-950 font-hud font-bold text-xs tracking-wider uppercase flex items-center justify-center space-x-2 shrink-0 transition hud-glow">
+                        <span class="hidden sm:inline">TRANSMIT</span>
+                        <i class="fa-solid fa-paper-plane text-xs"></i>
+                    </button>
+                </form>
+            </footer>
+        </main>
+    </div>
+
+    <!-- NEURAL CORE CONFIGURATION MODAL -->
+    <div id="settingsModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+        <div class="hud-glass border border-cyan-400/40 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+            <div class="p-4 border-b border-cyan-500/20 flex items-center justify-between bg-cyan-950/20">
+                <div class="flex items-center space-x-2.5">
+                    <i class="fa-solid fa-microchip text-cyan-400"></i>
+                    <h3 class="font-hud font-bold text-sm tracking-wider text-cyan-200 uppercase">Neural Core Configuration</h3>
+                </div>
+                <button onclick="closeSettings()" class="text-slate-400 hover:text-cyan-300 p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5 max-h-[78vh] overflow-y-auto">
+                <div class="p-4 rounded-xl bg-cyan-950/25 border border-cyan-400/30 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <label class="font-hud text-xs font-bold text-cyan-300 tracking-wider uppercase">
+                            <i class="fa-solid fa-key mr-1.5 text-amber-400"></i>Universal API Key (Groq or Gemini)
+                        </label>
+                        <span id="modalDetectedEngine" class="font-mono text-[10px] px-2 py-0.5 rounded bg-slate-900 text-cyan-400 border border-cyan-500/30">
+                            AUTO-DETECT
+                        </span>
+                    </div>
+
+                    <div class="relative flex items-center">
+                        <input 
+                            type="password" 
+                            id="settingApiKey" 
+                            oninput="previewDetectedProvider(this.value)"
+                            placeholder="Paste gsk_... (Groq) or AIza... (Gemini)" 
+                            class="w-full bg-[#030811] border border-cyan-500/40 rounded-xl pl-3.5 pr-10 py-2.5 text-xs font-mono text-cyan-100 focus:outline-none focus:border-cyan-300"
+                        >
+                        <button type="button" onclick="toggleKeyMask()" class="absolute right-3 text-slate-400 hover:text-cyan-300">
+                            <i class="fa-solid fa-eye text-xs" id="keyMaskIcon"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block font-hud text-xs font-bold text-cyan-300 tracking-wider uppercase">Behavioral Directive Matrix</label>
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <button type="button" onclick="applyPreset('jarvis')" class="p-3 rounded-xl bg-[#030811] border border-cyan-500/30 hover:border-cyan-300 text-left transition">
+                            <span class="font-hud text-[11px] font-bold text-cyan-300 block">JARVIS</span>
+                        </button>
+                        <button type="button" onclick="applyPreset('friday')" class="p-3 rounded-xl bg-[#030811] border border-cyan-500/30 hover:border-cyan-300 text-left transition">
+                            <span class="font-hud text-[11px] font-bold text-sky-300 block">FRIDAY</span>
+                        </button>
+                        <button type="button" onclick="applyPreset('architect')" class="p-3 rounded-xl bg-[#030811] border border-cyan-500/30 hover:border-cyan-300 text-left transition">
+                            <span class="font-hud text-[11px] font-bold text-emerald-300 block">ARCHITECT</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block font-hud text-xs font-bold text-cyan-300 tracking-wider uppercase">AI Designation</label>
+                    <input type="text" id="settingAgentName" class="w-full bg-[#030811] border border-cyan-500/30 rounded-xl px-3.5 py-2 text-sm text-slate-100 focus:outline-none focus:border-cyan-300">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block font-hud text-xs font-bold text-cyan-300 tracking-wider uppercase">Core System Prompt</label>
+                    <textarea id="settingSystemPrompt" rows="3" class="w-full bg-[#030811] border border-cyan-500/30 rounded-xl px-3.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-300 leading-relaxed"></textarea>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-cyan-500/20 flex justify-end space-x-3 bg-slate-950/50">
+                <button type="button" onclick="closeSettings()" class="px-4 py-2 rounded-xl text-xs font-mono text-slate-400 hover:text-white transition">CANCEL</button>
+                <button type="button" onclick="saveSettings()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-500 text-slate-950 font-hud font-bold text-xs tracking-wider uppercase hud-glow transition">
+                    ENGAGE PARAMETERS
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="hudToast" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 hud-glass border border-cyan-400/60 text-cyan-200 px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-3 font-mono text-xs">
+        <i class="fa-solid fa-satellite-dish text-cyan-400"></i>
+        <span id="hudToastText">TELEMETRY UPDATED</span>
+    </div>
+
+    <script>
+        const PRESETS = {
+            jarvis: { name: 'JARVIS', badge: 'Python Powered', instruction: 'You are JARVIS, an advanced AI assistant. Maintain high analytical capability and crisp responses.' },
+            friday: { name: 'FRIDAY', badge: 'Tactical Ops', instruction: 'You are FRIDAY, a tactical military-grade AI agent. Highly concise and security-focused.' },
+            architect: { name: 'MARK-XLIX', badge: 'System Architect', instruction: 'You are an elite system architect agent focused on code perfection and scalable engineering.' }
+        };
+
+        let sessions = JSON.parse(localStorage.getItem('jarvis_hud_sessions') || 'null') || [
+            { id: 'primary-1', title: 'Primary Neural Thread', timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), messages: [] }
+        ];
+        let activeSessionId = sessions[0].id;
+
+        let config = {
+            apiKey: localStorage.getItem('jarvis_universal_api_key') || '',
+            agentName: localStorage.getItem('jarvis_agent_name') || 'JARVIS',
+            personaBadge: localStorage.getItem('jarvis_badge') || 'Python Powered',
+            systemPrompt: localStorage.getItem('jarvis_system_prompt') || PRESETS.jarvis.instruction,
+            voiceEnabled: false
+        };
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('mobileBackdrop').classList.toggle('hidden');
+        }
+
+        function autoResizeInput(el) {
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+        }
+
+        function handleInputKeydown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                document.getElementById('commandForm').requestSubmit();
+            }
+        }
+
+        function showToast(text) {
+            const toast = document.getElementById('hudToast');
+            document.getElementById('hudToastText').innerText = text;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => toast.classList.add('translate-y-24', 'opacity-0'), 3000);
+        }
+
+        function openSettings() {
+            document.getElementById('settingApiKey').value = config.apiKey;
+            document.getElementById('settingAgentName').value = config.agentName;
+            document.getElementById('settingSystemPrompt').value = config.systemPrompt;
+            document.getElementById('settingsModal').classList.remove('hidden');
+            previewDetectedProvider(config.apiKey);
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        function previewDetectedProvider(key) {
+            const badge = document.getElementById('modalDetectedEngine');
+            if (key.startsWith('gsk_')) badge.innerText = 'PROVIDER: GROQ (PYTHON)';
+            else if (key.startsWith('AIza')) badge.innerText = 'PROVIDER: GEMINI (PYTHON)';
+            else badge.innerText = 'AUTO-DETECT';
+        }
+
+        function toggleKeyMask() {
+            const input = document.getElementById('settingApiKey');
+            const icon = document.getElementById('keyMaskIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-solid fa-eye-slash text-xs';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-solid fa-eye text-xs';
+            }
+        }
+
+        function saveSettings() {
+            config.apiKey = document.getElementById('settingApiKey').value.trim();
+            config.agentName = document.getElementById('settingAgentName').value.trim() || 'JARVIS';
+            config.systemPrompt = document.getElementById('settingSystemPrompt').value.trim();
+            localStorage.setItem('jarvis_universal_api_key', config.apiKey);
+            localStorage.setItem('jarvis_agent_name', config.agentName);
+            localStorage.setItem('jarvis_system_prompt', config.systemPrompt);
+            document.getElementById('headerAgentName').innerText = config.agentName;
+            closeSettings();
+            showToast('Neural Parameters Updated');
+            updateApiPillUI();
+        }
+
+        function applyPreset(key) {
+            const p = PRESETS[key];
+            document.getElementById('settingAgentName').value = p.name;
+            document.getElementById('settingSystemPrompt').value = p.instruction;
+            config.personaBadge = p.badge;
+            localStorage.setItem('jarvis_badge', p.badge);
+            document.getElementById('headerPersonaBadge').innerText = p.badge;
+        }
+
+        function updateApiPillUI() {
+            const pill = document.getElementById('apiKeyPill');
+            const pillText = document.getElementById('apiKeyPillText');
+            if (config.apiKey) {
+                pill.className = 'px-2.5 md:px-3 py-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 text-xs font-mono flex items-center space-x-1.5 transition';
+                pillText.innerText = config.apiKey.startsWith('gsk_') ? 'GROQ LINKED' : 'GEMINI LINKED';
+                document.getElementById('providerReadout').innerText = 'ENGINE: PYTHON FLASK ACTIVE';
+            } else {
+                pill.className = 'px-2.5 md:px-3 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-300 text-xs font-mono flex items-center space-x-1.5 transition';
+                pillText.innerText = 'LINK API KEY';
+                document.getElementById('providerReadout').innerText = 'ENGINE: AWAITING API KEY';
+            }
+        }
+
+        function toggleVoiceOutput() {
+            config.voiceEnabled = !config.voiceEnabled;
+            const btn = document.getElementById('ttsToggleBtn');
+            const icon = document.getElementById('ttsIcon');
+            const lbl = document.getElementById('ttsLabel');
+            if (config.voiceEnabled) {
+                btn.className = 'px-2.5 md:px-3 py-2 rounded-xl border border-cyan-400 bg-cyan-500/20 text-cyan-300 text-xs font-mono flex items-center space-x-1.5 transition';
+                icon.className = 'fa-solid fa-volume-high text-cyan-300';
+                lbl.innerText = 'VOICE: ON';
+                showToast('Voice Synthesis Active');
+            } else {
+                btn.className = 'px-2.5 md:px-3 py-2 rounded-xl border border-cyan-500/30 bg-slate-900/60 text-slate-400 text-xs font-mono flex items-center space-x-1.5 transition';
+                icon.className = 'fa-solid fa-volume-xmark';
+                lbl.innerText = 'VOICE: OFF';
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            }
+        }
+
+        function toggleVoiceInput() {
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                showToast('Voice Recognition not supported on this browser.');
+                return;
+            }
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const recognition = new SpeechRec();
+            recognition.lang = 'en-US';
+            recognition.onstart = () => {
+                document.getElementById('micButton').className = 'w-10 h-10 rounded-xl bg-cyan-500 text-slate-950 flex items-center justify-center shrink-0 transition animate-pulse';
+                showToast('Listening...');
+            };
+            recognition.onresult = (e) => {
+                document.getElementById('commandInput').value = e.results[0][0].transcript;
+                autoResizeInput(document.getElementById('commandInput'));
+            };
+            recognition.onend = () => {
+                document.getElementById('micButton').className = 'w-10 h-10 rounded-xl bg-slate-900 hover:bg-cyan-950/60 border border-cyan-500/30 text-cyan-400 flex items-center justify-center shrink-0 transition';
+            };
+            recognition.start();
+        }
+
+        function triggerQuickCommand(text) {
+            document.getElementById('commandInput').value = text;
+            autoResizeInput(document.getElementById('commandInput'));
+            document.getElementById('commandForm').requestSubmit();
+        }
+
+        function createNewSession() {
+            const newId = 'thread-' + Date.now();
+            sessions.unshift({
+                id: newId,
+                title: 'Neural Thread ' + (sessions.length + 1),
+                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                messages: []
+            });
+            activeSessionId = newId;
+            saveSessionsToStorage();
+            renderSessionsList();
+            renderActiveSessionMessages();
+            showToast('New Thread Initialized');
+        }
+
+        function purgeCurrentSession() {
+            const current = sessions.find(s => s.id === activeSessionId);
+            if (current) {
+                current.messages = [];
+                saveSessionsToStorage();
+                renderActiveSessionMessages();
+                showToast('Memory Buffer Purged');
+            }
+        }
+
+        function saveSessionsToStorage() {
+            localStorage.setItem('jarvis_hud_sessions', JSON.stringify(sessions));
+        }
+
+        function renderSessionsList() {
+            const list = document.getElementById('sessionsList');
+            list.innerHTML = '';
+            sessions.forEach(s => {
+                const isActive = s.id === activeSessionId;
+                const div = document.createElement('div');
+                div.className = `p-2.5 rounded-xl cursor-pointer border transition flex items-center space-x-2 ${isActive ? 'bg-cyan-500/15 border-cyan-400/50 text-cyan-200' : 'bg-slate-900/40 border-cyan-500/10 text-slate-400 hover:border-cyan-500/30'}`;
+                div.onclick = () => {
+                    activeSessionId = s.id;
+                    renderSessionsList();
+                    renderActiveSessionMessages();
+                    if (window.innerWidth < 1024) toggleSidebar();
+                };
+                div.innerHTML = `
+                    <div class="w-2 h-2 rounded-full ${isActive ? 'bg-cyan-400' : 'bg-slate-700'}"></div>
+                    <div class="flex-1 truncate font-mono text-xs">${s.title}</div>
+                    <span class="text-[9px] font-mono text-slate-500">${s.timestamp}</span>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function renderActiveSessionMessages() {
+            const current = sessions.find(s => s.id === activeSessionId);
+            const container = document.getElementById('messagesList');
+            const emptyState = document.getElementById('emptyState');
+            container.innerHTML = '';
+
+            if (!current || current.messages.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            current.messages.forEach(m => {
+                const bubble = document.createElement('div');
+                bubble.className = `flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'} space-y-1`;
+                
+                const header = document.createElement('div');
+                header.className = 'font-mono text-[9px] text-cyan-500/80 uppercase px-1';
+                header.innerText = m.role === 'user' ? 'TRANSMISSION // OPERATOR' : `RESPONSE // ${config.agentName}`;
+
+                const contentBox = document.createElement('div');
+                contentBox.className = `p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed max-w-full sm:max-w-3xl ${m.role === 'user' ? 'bg-cyan-950/40 border border-cyan-500/40 text-cyan-100 rounded-br-none' : 'hud-glass border border-cyan-400/40 text-slate-100 rounded-bl-none shadow-lg'}`;
+                contentBox.innerHTML = formatMessageContent(m.text);
+
+                bubble.appendChild(header);
+                bubble.appendChild(contentBox);
+                container.appendChild(bubble);
+            });
+
+            const viewport = document.getElementById('chatViewport');
+            viewport.scrollTop = viewport.scrollHeight;
+            document.getElementById('memoryCount').innerText = current.messages.length + ' TURNS';
+            document.getElementById('memoryBar').style.width = Math.min(current.messages.length * 10, 100) + '%';
+        }
+
+        function formatMessageContent(text) {
+            return text
+                .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                .replace(/```([\s\S]*?)```/g, '<pre class="bg-slate-950/90 border border-cyan-500/30 p-3 rounded-xl my-2 font-mono text-xs overflow-x-auto text-cyan-300"><code>$1</code></pre>')
+                .replace(/`([^`]+)`/g, '<code class="bg-cyan-950/60 px-1.5 py-0.5 rounded text-cyan-300 font-mono text-xs">$1</code>')
+                .replace(/\n/g, '<br>');
+        }
+
+        // Send user directive to Python Flask backend (/api/chat)
+        async function handleCommandSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('commandInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const current = sessions.find(s => s.id === activeSessionId);
+            current.messages.push({ role: 'user', text });
+            input.value = '';
+            input.style.height = 'auto';
+            renderActiveSessionMessages();
+
+            document.getElementById('arcCore').className = 'w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-tr from-sky-500 via-cyan-300 to-white core-thinking flex items-center justify-center';
+            document.getElementById('coreStatusLabel').innerText = 'PYTHON PROCESSING';
+            document.getElementById('processingBar').classList.remove('hidden');
+            const startTime = performance.now();
+
+            try {
+                const res = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        apiKey: config.apiKey,
+                        prompt: text,
+                        systemPrompt: config.systemPrompt
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Server error');
+
+                const latency = Math.round(performance.now() - startTime);
+                document.getElementById('latencyValue').innerText = latency + ' ms';
+                document.getElementById('latencyBar').style.width = Math.min(latency / 10, 100) + '%';
+
+                current.messages.push({ role: 'assistant', text: data.reply });
+                saveSessionsToStorage();
+
+                if (config.voiceEnabled && 'speechSynthesis' in window) {
+                    window.speechSynthesis.speak(new SpeechSynthesisUtterance(data.reply.replace(/[*#`_]/g, '')));
+                }
+            } catch (err) {
+                current.messages.push({ role: 'assistant', text: `❌ **Telemetry Error**: ${err.message}` });
+            } finally {
+                document.getElementById('arcCore').className = 'w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-tr from-sky-500 via-cyan-300 to-white core-idle flex items-center justify-center';
+                document.getElementById('coreStatusLabel').innerText = 'PYTHON CORE ONLINE';
+                document.getElementById('processingBar').classList.add('hidden');
+                renderActiveSessionMessages();
+            }
+        }
+
+        // Trigger Python backend PowerPoint generation (/api/export-pptx)
+        function generatePowerPointPresentation() {
+            showToast('Requesting PowerPoint from Python...');
+            window.location.href = '/api/export-pptx';
+        }
+
+        window.onload = () => {
+            renderSessionsList();
+            renderActiveSessionMessages();
+            updateApiPillUI();
+            document.getElementById('headerAgentName').innerText = config.agentName;
+            document.getElementById('headerPersonaBadge').innerText = config.personaBadge;
+            setInterval(() => {
+                document.getElementById('liveClock').innerText = `SYS.TIME // ${new Date().toLocaleTimeString()}`;
+            }, 1000);
+        };
+    </script>
+</body>
+</html>
